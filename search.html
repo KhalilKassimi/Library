@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Search Section -->
+    <section class="py-5 text-center bg-light rounded-3 mb-4">
+        <h1 class="display-5 fw-bold mb-4">Find Your Next Book</h1>
+        <div class="col-lg-8 mx-auto">
+            <form action="{{ url_for('search') }}" method="GET" class="mb-3">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <input type="text" name="query" class="form-control form-control-lg" 
+                               placeholder="Search by title, author, or ISBN..." 
+                               value="{{ query }}" autofocus>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="category" class="form-select form-select-lg">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg mt-3">
+                    <i class="fas fa-search me-2"></i>Search Books
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    {% if query or category %}
+    <div class="mb-4">
+        <h2 class="h4 mb-3">
+            Search Results 
+            {% if query %}<span class="text-muted">for "{{ query }}"</span>{% endif %}
+            {% if category %}<span class="text-muted">in {{ category }}</span>{% endif %}
+        </h2>
+        
+        {% if books %}
+        <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
+            {% for book in books %}
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <!-- Book Cover -->
+                    <div class="position-relative">
+                        {% if book.cover_image %}
+                        <img src="{{ url_for('static', filename='uploads/' + book.cover_image) }}" 
+                             class="card-img-top" alt="{{ book.title }}"
+                             style="height: 300px; object-fit: cover;">
+                        {% else %}
+                        <div class="bg-light text-center py-5">
+                            <i class="fas fa-book fa-4x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="position-absolute top-0 end-0 p-2">
+                            <span class="badge {% if book.is_available %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ 'Available' if book.is_available else 'Not Available' }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Book Info -->
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate" title="{{ book.title }}">{{ book.title }}</h5>
+                        <p class="card-text mb-2">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>{{ book.author }}
+                            </small>
+                        </p>
+                        <p class="card-text mb-2">
+                            <small class="text-muted">
+                                <i class="fas fa-tag me-1"></i>{{ book.category }}
+                            </small>
+                        </p>
+                        <!-- Rating -->
+                        <div class="mb-2">
+                            {% if book.average_rating %}
+                            <div class="text-warning">
+                                {% for _ in range(book.average_rating|int) %}
+                                <i class="fas fa-star"></i>
+                                {% endfor %}
+                                {% for _ in range(5 - book.average_rating|int) %}
+                                <i class="far fa-star"></i>
+                                {% endfor %}
+                                <small class="text-muted ms-1">({{ book.review_count }})</small>
+                            </div>
+                            {% else %}
+                            <small class="text-muted">No ratings yet</small>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="card-footer bg-transparent border-top-0">
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" 
+                                    data-bs-toggle="modal" data-bs-target="#bookModal{{ book.id }}">
+                                <i class="fas fa-info-circle me-1"></i>Details
+                            </button>
+                            {% if current_user.is_authenticated %}
+                                {% if book.is_available and not book.is_owner %}
+                                <button class="btn btn-success btn-sm" onclick="showReserveModal({{ book.id }})">
+                                    <i class="fas fa-bookmark me-1"></i>Reserve
+                                </button>
+                                {% endif %}
+                            {% else %}
+                                <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-sm">
+                                    <i class="fas fa-sign-in-alt me-1"></i>Login to Reserve
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Book Details Modal -->
+            <div class="modal fade" id="bookModal{{ book.id }}" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">{{ book.title }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    {% if book.cover_image %}
+                                    <img src="{{ url_for('static', filename='uploads/' + book.cover_image) }}" 
+                                         class="img-fluid rounded" alt="{{ book.title }}">
+                                    {% else %}
+                                    <div class="bg-light text-center py-5 rounded">
+                                        <i class="fas fa-book fa-4x text-muted"></i>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-8">
+                                    <dl class="row">
+                                        <dt class="col-sm-3">Author</dt>
+                                        <dd class="col-sm-9">{{ book.author }}</dd>
+
+                                        <dt class="col-sm-3">ISBN</dt>
+                                        <dd class="col-sm-9">{{ book.isbn }}</dd>
+
+                                        <dt class="col-sm-3">Category</dt>
+                                        <dd class="col-sm-9">{{ book.category }}</dd>
+
+                                        <dt class="col-sm-3">Status</dt>
+                                        <dd class="col-sm-9">
+                                            <span class="badge {% if book.is_available %}bg-success{% else %}bg-danger{% endif %}">
+                                                {{ 'Available' if book.is_available else 'Not Available' }}
+                                            </span>
+                                        </dd>
+
+                                        <dt class="col-sm-3">Details</dt>
+                                        <dd class="col-sm-9">{{ book.details }}</dd>
+                                    </dl>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            {% if current_user.is_authenticated and book.is_available and not book.is_owner %}
+                            <button type="button" class="btn btn-success" onclick="showReserveModal({{ book.id }})">
+                                <i class="fas fa-bookmark me-1"></i>Reserve Now
+                            </button>
+                            {% endif %}
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h3>No books found</h3>
+            <p class="text-muted">Try adjusting your search criteria or browse all books.</p>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <!-- Initial State -->
+    <div class="text-center py-5">
+        <i class="fas fa-book-reader fa-3x text-primary mb-3"></i>
+        <h3>Start Your Search</h3>
+        <p class="text-muted">Enter a search term above to find books in our library.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function showReserveModal(bookId) {
+    // Redirect to the reservation page with the book ID
+    window.location.href = "{{ url_for('reserve_book', book_id=0) }}".replace('0', bookId);
+}
+</script>
+
+<style>
+.card {
+    transition: transform 0.2s;
+}
+.card:hover {
+    transform: translateY(-5px);
+}
+.modal-body {
+    max-height: calc(100vh - 210px);
+    overflow-y: auto;
+}
+</style>
+{% endblock %}

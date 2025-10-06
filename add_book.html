@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card animate-fade-in">
+            <div class="card-header">
+                <h3 class="text-center mb-0">
+                    <i class="fas fa-book me-2"></i>Add New Book
+                </h3>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Book Title</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-book-open"></i></span>
+                            <input type="text" class="form-control" id="title" name="title" required 
+                                   placeholder="Enter book title">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="author" class="form-label">Author</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user-edit"></i></span>
+                            <input type="text" class="form-control" id="author" name="author" required 
+                                   placeholder="Enter author name">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-tags"></i></span>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">Select a category</option>
+                                {% for category in categories %}
+                                <option value="{{ category }}">{{ category }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="details" class="form-label">Book Details</label>
+                        <textarea class="form-control" id="details" name="details" rows="4" 
+                                placeholder="Enter book description, summary, or any additional details..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Number of Copies Available</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-copy"></i></span>
+                            <input type="number" class="form-control" id="quantity" name="quantity" 
+                                   min="1" value="1" required>
+                        </div>
+                        <div class="form-text">Enter the number of copies available for this book.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="isbn" class="form-label">ISBN</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-barcode"></i></span>
+                            <input type="text" class="form-control" id="isbn" name="isbn" required 
+                                   placeholder="Enter ISBN number">
+                        </div>
+                        <div class="form-text text-muted">
+                            <i class="fas fa-info-circle me-1"></i>Enter the 13-digit ISBN number
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="cover_image" class="form-label">Book Cover</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-image"></i></span>
+                            <input type="file" class="form-control" id="cover_image" name="cover_image" 
+                                   accept="image/*">
+                        </div>
+                        <div class="form-text text-muted">
+                            <i class="fas fa-info-circle me-1"></i>Upload a cover image for the book (optional)
+                        </div>
+                        <div class="mt-2" id="image-preview"></div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus-circle me-2"></i>Add Book
+                        </button>
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Library
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Add image preview functionality
+document.getElementById('cover_image').addEventListener('change', function(e) {
+    const preview = document.getElementById('image-preview');
+    const file = e.target.files[0];
+    
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = `
+                <div class="card mt-3">
+                    <img src="${e.target.result}" class="card-img-top" style="max-height: 200px; object-fit: contain;">
+                </div>
+            `;
+        }
+        reader.readAsDataURL(file);
+    } else {
+        preview.innerHTML = '';
+    }
+});
+</script>
+{% endblock %}

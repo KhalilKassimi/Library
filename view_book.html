@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <!-- Book Details -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="row g-0">
+                    <div class="col-md-4">
+                        <div class="book-cover-wrapper">
+                            {% if book.cover_image %}
+                            <img src="{{ url_for('static', filename='uploads/' + book.cover_image) }}" 
+                                 class="img-fluid rounded-start" alt="{{ book.title }}">
+                            {% else %}
+                            <img src="{{ url_for('static', filename='images/default-book.jpg') }}" 
+                                 class="img-fluid rounded-start" alt="Default book cover">
+                            {% endif %}
+                            {% if book.is_featured %}
+                            <div class="featured-badge">
+                                <i class="fas fa-crown"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card-body">
+                            <h2 class="card-title">{{ book.title }}</h2>
+                            <h6 class="card-subtitle mb-2 text-muted">by {{ book.author }}</h6>
+                            
+                            <div class="book-meta my-3">
+                                <span class="badge bg-primary me-2">
+                                    <i class="fas fa-bookmark me-1"></i>{{ book.category }}
+                                </span>
+                                <span class="badge bg-secondary me-2">
+                                    <i class="fas fa-barcode me-1"></i>ISBN: {{ book.isbn }}
+                                </span>
+                                {% if book.available %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check me-1"></i>Available
+                                </span>
+                                {% else %}
+                                <span class="badge bg-danger">
+                                    <i class="fas fa-times me-1"></i>Not Available
+                                </span>
+                                {% endif %}
+                                {% if book.is_featured %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-star me-1"></i>Featured
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <p class="card-text">{{ book.details }}</p>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                {% if current_user.is_authenticated %}
+                                    {% if book.is_owner %}
+                                        <button onclick="location.href='{{ url_for('toggle_featured', book_id=book.id) }}'"
+                                                class="btn btn-outline-secondary">
+                                            {% if book.is_featured %}
+                                                <i class="fas fa-star"></i> Remove from Featured
+                                            {% else %}
+                                                <i class="fas fa-star"></i> Add to Featured
+                                            {% endif %}
+                                        </button>
+                                    {% elif not book.is_featured %}
+                                        <button onclick="location.href='{{ url_for('toggle_featured', book_id=book.id) }}'"
+                                                class="btn btn-outline-warning">
+                                            <i class="fas fa-star"></i> Add to Featured
+                                        </button>
+                                    {% endif %}
+
+                                    {% if not book.is_owner and book.available %}
+                                        <button type="button" 
+                                                class="btn btn-success" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#reserveModal">
+                                            <i class="fas fa-bookmark me-1"></i>Reserve Book
+                                        </button>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+
+                            <div class="book-stats mt-3">
+                                <div class="row text-center">
+                                    <div class="col">
+                                        <h5>{{ book.views }}</h5>
+                                        <small class="text-muted">Views</small>
+                                    </div>
+                                    <div class="col">
+                                        <h5>{{ book.review_count }}</h5>
+                                        <small class="text-muted">Reviews</small>
+                                    </div>
+                                    <div class="col">
+                                        <h5>
+                                            {% if book.average_rating is not none %}
+                                            {{ "%.1f"|format(book.average_rating) }}
+                                            {% else %}
+                                            N/A
+                                            {% endif %}
+                                        </h5>
+                                        <small class="text-muted">Rating</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                {% if current_user.is_authenticated %}
+                                    {% if book.is_owner %}
+                                        <button onclick="location.href='{{ url_for('toggle_featured', book_id=book.id) }}'; return false;"
+                                                class="btn btn-warning me-2">
+                                            <i class="fas fa-crown me-1"></i>
+                                            {% if book.is_featured %}
+                                            Unfeature Book
+                                            {% else %}
+                                            Feature Book
+                                            {% endif %}
+                                        </button>
+                                    {% endif %}
+                                    {% if book.available %}
+                                        <a href="{{ url_for('reserve_book', book_id=book.id) }}" 
+                                           class="btn btn-primary">
+                                            <i class="fas fa-bookmark me-2"></i>Reserve Book
+                                        </a>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reviews Section -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Reviews</h5>
+                    {% if current_user.is_authenticated %}
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addReviewModal">
+                        <i class="fas fa-plus me-2"></i>Add Review
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if book.reviews %}
+                        {% for review in book.reviews %}
+                        <div class="review-item mb-3">
+                            <div class="d-flex justify-content-between">
+                                <h6 class="mb-1">Anonymous User</h6>
+                                <small class="text-muted">
+                                    {{ review.created_at.strftime('%Y-%m-%d') }}
+                                </small>
+                            </div>
+                            <div class="rating mb-2">
+                                {% for _ in range(review.rating) %}
+                                <i class="fas fa-star text-warning"></i>
+                                {% endfor %}
+                                {% for _ in range(5 - review.rating) %}
+                                <i class="far fa-star text-warning"></i>
+                                {% endfor %}
+                            </div>
+                            {% if review.comment %}
+                            <p class="mb-0">{{ review.comment }}</p>
+                            {% endif %}
+                            <hr>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center mb-0">No reviews yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- Similar Books -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Similar Books</h5>
+                </div>
+                <div class="card-body">
+                    {% if similar_books %}
+                        {% for similar_book in similar_books %}
+                        <div class="similar-book-item mb-3">
+                            <div class="row g-0">
+                                <div class="col-4">
+                                    {% if similar_book.cover_image %}
+                                    <img src="{{ url_for('static', filename='uploads/' + similar_book.cover_image) }}" 
+                                         class="img-fluid rounded" alt="{{ similar_book.title }}">
+                                    {% else %}
+                                    <img src="{{ url_for('static', filename='images/default-book.jpg') }}" 
+                                         class="img-fluid rounded" alt="Default book cover">
+                                    {% endif %}
+                                </div>
+                                <div class="col-8 ps-3">
+                                    <h6 class="mb-1">
+                                        <a href="{{ url_for('view_book', book_id=similar_book.id) }}" 
+                                           class="text-decoration-none">
+                                            {{ similar_book.title }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">by {{ similar_book.author }}</small>
+                                </div>
+                            </div>
+                            {% if not loop.last %}<hr>{% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center mb-0">No similar books found.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Book Statistics -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Book Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Total Copies
+                            <span class="badge bg-primary rounded-pill">{{ book.quantity }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Available Copies
+                            <span class="badge bg-success rounded-pill">{{ book.available_copies }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Times Reserved
+                            <span class="badge bg-info rounded-pill">{{ book.reservations|length }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Review Modal -->
+{% if current_user.is_authenticated %}
+<div class="modal fade" id="addReviewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Review</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('add_review', book_id=book.id) }}" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Rating</label>
+                        <select name="rating" class="form-select" required>
+                            <option value="">Select rating</option>
+                            {% for i in range(1, 6) %}
+                            <option value="{{ i }}">{{ i }} Star{% if i > 1 %}s{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Comment (Optional)</label>
+                        <textarea name="comment" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
